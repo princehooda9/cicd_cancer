@@ -7,7 +7,7 @@ on:
     branches: [main]
 
 env:
-  IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/cancer-classifier
+  IMAGE: ${{ secrets.DOCKERHUB_USERNAME}}/cancer-classifier
 
 jobs:
   lint:
