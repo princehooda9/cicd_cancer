@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Breast Cancer Classifier</title>
+<style>
+:root{--bg:#f6f4ef;--ink:#1c1c1a;--muted:#6b6a64;--line:#d8d4c9;--card:#fff;--mal:#b3261e;--ben:#1f6f4a}
+@media (prefers-color-scheme:dark){:root{--bg:#161614;--ink:#ecebe6;--muted:#9a988f;--line:#34332f;--card:#1f1f1c;--mal:#ff8a80;--ben:#7fd4a8}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Georgia,serif}
+main{max-width:960px;margin:auto;padding:32px 20px}
+h1{font-size:2rem;margin:0 0 4px;font-weight:normal}
+p.sub{color:var(--muted);margin:0 0 24px;font-family:monospace;font-size:13px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:20px}
+button{font:13px monospace;padding:10px 16px;border:1px solid var(--ink);background:var(--card);color:var(--ink);cursor:pointer}
+button.primary{background:var(--ink);color:var(--bg)}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+label{display:block;font:11px monospace;color:var(--muted);background:var(--card);border:1px solid var(--line);padding:6px 8px}
+input{width:100%;border:0;background:transparent;color:var(--ink);font:14px monospace;padding-top:2px}
+#result{margin:24px 0;padding:20px;border-left:4px solid var(--line);background:var(--card);font-size:1.4rem;min-height:72px}
+#result.malignant{border-color:var(--mal);color:var(--mal)}
+#result.benign{border-color:var(--ben);color:var(--ben)}
+small{display:block;color:var(--muted);font:12px monospace;margin-top:4px}
+</style>
+</head>
+<body>
+<main>
+<h1>Breast Cancer Classifier</h1>
+<p class="sub">Random Forest · Wisconsin Diagnostic dataset · 30 cell-nucleus features</p>
+<div class="bar">
+<button onclick="loadSample('malignant')">Load malignant sample</button>
+<button onclick="loadSample('benign')">Load benign sample</button>
+<button class="primary" onclick="predict()">Predict</button>
+</div>
+<div id="result">Load a sample or enter values, then press Predict.</div>
+<div id="grid"></div>
+</main>
+<script>
+const grid = document.getElementById('grid'), result = document.getElementById('result');
+fetch('/features').then(r => r.json()).then(d => {
+  grid.innerHTML = d.features.map(f => `<label>${f}<input type="number" step="any" required></label>`).join('');
+});
+async function loadSample(label) {
+  const d = await (await fetch('/sample/' + label)).json();
+  grid.querySelectorAll('input').forEach((el, i) => el.value = d.features[i]);
+}
+async function predict() {
+  const vals = [...grid.querySelectorAll('input')].map(el => parseFloat(el.value));
+  if (vals.some(isNaN)) { result.className = ''; result.textContent = 'Fill all 30 fields first.'; return; }
+  const r = await fetch('/predict', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({features: vals})});
+  const d = await r.json();
+  result.className = d.prediction;
+  result.innerHTML = `${d.prediction.toUpperCase()}<small>confidence ${(d.confidence * 100).toFixed(1)}%</small>`;
+}
+</script>
+</body>
+</html>
